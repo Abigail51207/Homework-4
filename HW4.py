@@ -47,7 +47,10 @@ class ContentItem:
 
     def __hash__(self):
         # YOUR CODE STARTS HERE
-        pass
+        total = 0
+        for char in self.header:
+            total += ord(char)
+        return total % 3
 
 
 
@@ -129,34 +132,107 @@ class CacheList:
     
     def put(self, content, evictionPolicy):
         # YOUR CODE STARTS HERE
-        pass
+        if content.size > self.maxSize:
+            return 'Insertion not allowed'
+        if content.cid in self:
+            return f'Content {content.cid} already in cache, insertion not allowed'
+        while self.remainingSpace < content.size:
+            if evictionPolicy == 'lru':
+                self.lruEvict()
+            elif evictionPolicy == 'mru':
+                self.mruEvict()
+        new_node = Node(content)
+        if self.head is None:
+            self.head = new_node
+            self.tail = new_node
+        else:
+            new_node.next = self.head
+            self.head.previous = new_node
+            self.head = new_node
+        self.remainingSpace -= content.size
+        self.numItems += 1
+        return f'INSERTED: {content}'
+
 
     
 
     def __contains__(self, cid):
         # YOUR CODE STARTS HERE
-        pass
+        current = self.head
+        while current is not None:
+            if current.value.cid == cid:
+                if current is not self.head:
+                    current.previous.next = current.next
+                    if current.next is not None:
+                        current.next.previous = current.previous
+                    else:
+                        self.tail = current.previous
+                    current.previous = None
+                    current.next = self.head
+                    self.head.previous = current
+                    self.head = current
+                return True
+            current = current.next
+        return False
+
 
 
     def update(self, cid, content):
         # YOUR CODE STARTS HERE
-        pass
+        if cid not in self:
+            return 'Cache miss!'
+        old_size = self.head.value.size
+        new_remaining = self.remainingSpace + old_size - content.size
+        if new_remaining < 0:
+            return 'Cache miss!'
+        self.head.value = content
+        self.remainingSpace = new_remaining
+        return f'UPDATED: {content}'
+
 
 
 
     def mruEvict(self):
         # YOUR CODE STARTS HERE
-        pass
+        if self.head is None:
+            return
+        self.remainingSpace += self.head.value.size
+        self.numItems -= 1
+        if self.head is self.tail:
+            self.head = None
+            self.tail = None
+        else:
+            self.head = self.head.next
+            self.head.previous = None
 
     
     def lruEvict(self):
         # YOUR CODE STARTS HERE
-        pass
+        if self.tail is None:
+            return
+        self.remainingSpace += self.tail.value.size
+        self.numItems -= 1
+        if self.head is self.tail:
+            self.head = None
+            self.tail = None
+        else:
+            self.tail = self.tail.previous
+            self.tail.next = None
 
     
     def clear(self):
         # YOUR CODE STARTS HERE
-        pass
+        current = self.head
+        while current is not None:
+            next_node = current.next
+            current.previous = None
+            current.next = None
+            current = next_node
+        self.head = None
+        self.tail = None
+        self.remainingSpace = self.maxSize
+        self.numItems = 0
+        return 'Cleared cache!'
 
 
 class Cache:
@@ -371,21 +447,25 @@ class Cache:
             item.clear()
         return 'Cache cleared!'
 
-    
+
     def insert(self, content, evictionPolicy):
         # YOUR CODE STARTS HERE
-        pass
-
+        bucket_index = hash(content)
+        return self.hierarchy[bucket_index].put(content, evictionPolicy)
 
     def __getitem__(self, content):
         # YOUR CODE STARTS HERE
-        pass
-
-
+        bucket_index = hash(content)
+        target_list = self.hierarchy[bucket_index]
+        # cid in target_list promotes the matching node to target_list.head
+        if content.cid in target_list:
+            return target_list.head
+        return 'Cache miss!'
 
     def __setitem__(self, cid, content):
         # YOUR CODE STARTS HERE
-        pass
+        bucket_index = hash(content)
+        return self.hierarchy[bucket_index].update(cid, content)
 
 
    
