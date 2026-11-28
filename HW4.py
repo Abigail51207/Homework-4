@@ -457,7 +457,6 @@ class Cache:
         # YOUR CODE STARTS HERE
         bucket_index = hash(content)
         target_list = self.hierarchy[bucket_index]
-        # cid in target_list promotes the matching node to target_list.head
         if content.cid in target_list:
             return target_list.head
         return 'Cache miss!'
@@ -466,6 +465,3 @@ class Cache:
         # YOUR CODE STARTS HERE
         bucket_index = hash(content)
         return self.hierarchy[bucket_index].update(cid, content)
-
-
-   
